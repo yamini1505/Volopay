@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import CustomerTable from '../components/CustomerTable';
@@ -8,6 +8,7 @@ import EmptyState from '../components/EmptyState';
 import { customerApi, apiError } from '../services/api';
 
 export default function Customers({ onMenu }) {
+  const location = useLocation();
   const navigate = useNavigate();
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState('');
@@ -38,6 +39,14 @@ export default function Customers({ onMenu }) {
     if (!window.confirm(`Delete ${customer.name}? This action cannot be undone.`)) return;
     try { await customerApi.remove(customer._id); await load(); } catch (err) { alert(apiError(err)); }
   }
+  useEffect(() => {
+    if (loading || !location.state) return;
+    const customer = customers.find((item) => item._id === location.state.viewId || item._id === location.state.deleteId);
+    if (location.state.viewId) setViewing(customer || null);
+    if (location.state.deleteId && customer) void remove(customer);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [customers, loading, location.pathname, location.state, navigate]);
+
   return (
     <><Navbar title="Customers" onMenu={onMenu} /><main className="content">
       <div className="page-heading"><div><p className="eyebrow">Directory</p><h2>Customers</h2></div><button className="button primary" onClick={()=>navigate('/customers/new')}><Plus size={17} />Add customer</button></div>
